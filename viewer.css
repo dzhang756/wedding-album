@@ -341,3 +341,7 @@ h1 {
 @media (prefers-reduced-motion:reduce) { * {transition:none !important;} }
 html,body {overflow-x:clip;}
 body:has(#enlarged[open]) {overflow:hidden;}
+
+#album {
+  overflow-y: clip;
+}
