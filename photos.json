@@ -1,0 +1,5 @@
+---
+layout: null
+---
+{% assign pictures = site.static_files | where_exp: "file", "file.path contains '/photos/'" %}
+{{ pictures | map: "path" | jsonify }}

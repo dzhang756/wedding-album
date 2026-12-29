@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#610a18">
+  <meta name="robots" content="noindex,nofollow,noimageindex">
+  <meta name="referrer" content="no-referrer">
+  <link rel="icon" href="data:,">
+  <title>Our Wedding Album</title>
+  <link rel="stylesheet" href="viewer.css">
+</head>
+<body>
+  <svg class="definitions" width="0" height="0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <g id="arrow" stroke="currentColor" fill="none" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 16h23m-9-9 9 9-9 9"/>
+      </g>
+      <g id="happiness" fill="currentColor" fill-rule="evenodd">
+        <path d="M2 4h10V0h5v4h10v4H17v3h9v4H3v-4h9V8H2zM4 17h22v12H4zm4 3.5v5h14v-5z"/>
+        <path d="M6 28h4l2.5 6h5l2.5-6h4l-2 6h8v4H0v-4h8zM3 40h23v15h-4v-1H7v1H3zm4 3.5v7h15v-7z"/>
+      </g>
+    </defs>
+  </svg>
+  <div class="silk" aria-hidden="true"></div>
+  <main id="album" aria-labelledby="heading">
+    <header>
+      <div class="emblem" aria-hidden="true">
+        <i></i>
+        <svg viewBox="0 0 60 55" fill="currentColor">
+          <use href="#happiness"/><use href="#happiness" x="30"/>
+        </svg>
+        <i></i>
+      </div>
+      <h1 id="heading">Our Wedding Album</h1>
+    </header>
+
+    <div id="stage">
+      <div id="book" role="group" aria-label="Album pages">
+        <div id="board"></div>
+      </div>
+      <div id="tap-tip" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+          <circle cx="10" cy="10" r="6.8"/><path d="m15 15 6 6M7 10h6m-3-3v6"/>
+        </svg>
+        <span></span>
+      </div>
+      <div id="start" hidden>
+        <p id="message" role="status"></p>
+        <label id="pick-local" hidden>Choose numbered photos
+          <input id="local-files" type="file" accept="image/jpeg,image/webp,image/png" multiple>
+        </label>
+      </div>
+    </div>
+
+    <nav class="controls" aria-label="Album navigation">
+      <button type="button" class="nav prev" id="previous" aria-label="Previous page" aria-controls="book" aria-disabled="true">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><use href="#arrow"/></svg>
+      </button>
+      <div class="position" role="status" aria-live="polite" aria-atomic="true">
+        <i aria-hidden="true"></i>
+        <span id="current" aria-hidden="true"></span>
+        <span id="status" class="sr-only"></span>
+        <i aria-hidden="true"></i>
+      </div>
+      <button type="button" class="nav next" id="next" aria-label="Next page" aria-controls="book" aria-disabled="true">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><use href="#arrow"/></svg>
+      </button>
+    </nav>
+  </main>
+  <dialog id="enlarged" aria-label="Enlarged photo" closedby="closerequest">
+    <button type="button" class="close" id="dismiss" aria-label="Close enlarged photo" autofocus>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M5 19 19 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </button>
+    <div id="full-frame"></div>
+  </dialog>
+  <noscript>Turn on JavaScript to view this photo album.</noscript>
+  <script src="album.js"></script>
+  <script src="viewer.js"></script>
+</body>
+</html>
