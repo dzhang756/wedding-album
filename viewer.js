@@ -1,10 +1,53 @@
 'use strict';
 
-// Split one numbered collection into full album views. Indices are zero-based.
+// Numbers are zero-based photo indices. The two paper leaves need no image files.
+const FIN = 'fin';
+const BLANK = 'blank';
+const TURN_MS = 1130;
+
+// Fixed calligraphy for the facing leaf. All colours and sizing follow viewer.css.
+const FIN_LETTERING = `<svg class="signature" xmlns="http://www.w3.org/2000/svg"
+  viewBox="113 210 438 240" aria-hidden="true" focusable="false" fill="currentColor">
+  <title>Fin.</title>
+  <g stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M154 259C175 231 205 215 232 215C267 214 286 235 286 267
+      C286 315 239 369 198 369C179 369 169 357 169 341C169 296 227 246 275 235
+      L277 240C232 247 172 297 172 341C172 356 181 365 196 365
+      C232 365 280 305 280 263C280 235 262 218 232 218C205 218 176 234 156 261Z"/>
+    <path fill="none" stroke-width="3.4" d="M383 256C413 243 443 235 472 235
+      C493 235 510 240 510 248C510 257 491 262 469 262"/>
+    <path d="M267 237C340 214 421 266 486 258C502 257 510 252 510 248
+      C510 260 488 267 458 267C385 267 326 231 268 242Z"/>
+    <path d="M389 257C357 273 332 302 308 348C281 405 229 445 177 445
+      C139 445 118 429 118 409C118 398 124 388 135 388
+      C149 388 149 411 135 411C128 411 124 406 125 399
+      C115 415 132 441 174 441C223 441 249 415 276 369
+      C308 316 341 276 386 255Z"/>
+    <path d="M259 361C272 331 318 347 335 349C351 351 362 346 362 337
+      C362 332 358 329 353 329C333 329 334 377 301 384L301 382
+      C323 374 321 327 353 327C360 327 365 331 365 337
+      C365 347 353 353 334 352C311 350 273 335 261 362Z"/>
+    <ellipse cx="391.4" cy="323.5" rx="9.2" ry="13.6" transform="rotate(44 391.4 323.5)"/>
+    <path d="M368 351H389L349 417C340 432 343 440 351 440
+      C374 440 417 349 440 349L440 351C419 351 376 442 350 442
+      C332 442 326 425 338 403Z"/>
+    <path d="M437 349C451 348 458 360 449 376L416 440H396L435 375
+      C445 358 445 350 437 351Z"/>
+    <path d="M420 425C459 364 480 349 493 349C506 349 513 365 498 389
+      L480 419C472 433 476 439 482 439C494 439 520 405 534 385L536 387
+      C518 414 495 441 481 441C464 441 459 423 470 404L490 371
+      C499 355 498 351 492 351C477 351 453 381 420 430Z"/>
+    <ellipse cx="535" cy="431" rx="9.6" ry="11.7" transform="rotate(42 535 431)"/>
+  </g>
+</svg>`;
+
 function spreadList(count) {
   if (!count) return [];
   const pages = [[0]];
-  for (let i = 1; i < count; i += 2) pages.push(i + 1 < count ? [i, i + 1] : [i]);
+  for (let i = 1; i < count; i += 2) {
+    pages.push([i, i + 1 < count ? i + 1 : FIN]);
+  }
+  if ((count - 1) % 2 === 0) pages.push([BLANK]);
   return pages;
 }
 
@@ -54,7 +97,6 @@ const albumViewer = (() => {
   let data, views, index = 0, zoomIndex = 0;
   let motion = [], wanted = null, size;
   let warmed = [];
-  const last = () => data.photos.length - 1;
   const disabled = (el, value) => el.setAttribute('aria-disabled', String(value));
 
   function image(n) {
@@ -73,7 +115,7 @@ const albumViewer = (() => {
 
   // Only warm the immediate neighbours. The rest can wait on a mobile connection.
   function preload() {
-    warmed = [...views[index+1] || [], ...views[index-1] || []].map(n => {
+    warmed = [...views[index+1] || [], ...views[index-1] || []].filter(Number.isInteger).map(n => {
       const img = new Image();
       img.fetchPriority = 'low';
       img.src = data.photos[n];
@@ -82,8 +124,16 @@ const albumViewer = (() => {
   }
 
   function leaf(n, side, clickable = false) {
+    if (n === FIN || n === BLANK) {
+      const paper = document.createElement('div');
+      paper.className = 'leaf ' + side + ' ending ' + n;
+      // The page status announces the ending, including when the sheet is moving.
+      paper.setAttribute('aria-hidden','true');
+      if (n === FIN) paper.innerHTML = FIN_LETTERING;
+      return paper;
+    }
     const page = document.createElement(clickable ? 'button' : 'div');
-    page.className = 'leaf ' + side + (n === 0 ? ' cover' : n === last() && n % 2 === 1 ? ' solo' : '');
+    page.className = 'leaf ' + side + (n === 0 ? ' cover' : '');
     const print = document.createElement('span');
     print.className = 'print';
     print.append(image(n));
@@ -99,9 +149,10 @@ const albumViewer = (() => {
 
   function layout(i) {
     // Keep the whole photograph visible, including the outer edges of landscape shots.
-    const ratio = Number(data.ratios?.[views[i][0]] || data.ratio) || .75;
     const closed = views[i].length === 1;
-    const pageRatio = i === 0 ? 1 / (.862 / ratio + .112) : 1 / (.904 / ratio + .096);
+    // Both single leaves use the cover measurements, even after a screen rotation.
+    const ratio = Number(data.ratios?.[closed ? 0 : views[i][0]] || data.ratio) || .75;
+    const pageRatio = closed ? 1 / (.862 / ratio + .112) : 1 / (.904 / ratio + .096);
     const h = Math.min(stage.clientHeight * .975, stage.clientWidth * .98 / ((closed ? 1 : 2) * pageRatio));
     const w = h * pageRatio;
     return {
@@ -123,7 +174,9 @@ const albumViewer = (() => {
   function status() {
     // Each turn advances the displayed number by exactly one.
     byId('current').textContent = String(index + 1);
-    byId('status').textContent = 'Page ' + (index + 1) + ' of ' + views.length;
+    const end = views[index].at(-1);
+    const detail = end === BLANK ? '. Blank final page.' : end === FIN ? '. Fin.' : '';
+    byId('status').textContent = 'Page ' + (index + 1) + ' of ' + views.length + detail;
     disabled(prev,index === 0);
     disabled(next,index === views.length - 1);
   }
@@ -135,7 +188,7 @@ const albumViewer = (() => {
     setSize(layout(index));
     status();
     preload();
-    if (keepFocus) board.firstElementChild?.focus({preventScroll:true});
+    if (keepFocus) (board.querySelector('button') || prev).focus({preventScroll:true});
   }
 
   function stop() {
@@ -178,7 +231,7 @@ const albumViewer = (() => {
     const start = size, end = layout(to);
     setSize(end);
     hint.classList.remove('show');
-    const opts = { duration: 565, easing: 'cubic-bezier(.37,.02,.2,1)', fill:'both' };
+    const opts = { duration: TURN_MS, easing: 'cubic-bezier(.37,.02,.2,1)', fill:'both' };
     const degrees = forward ? -180 : 180;
     motion = [
       book.animate([start.box,end.box],opts),
@@ -197,7 +250,7 @@ const albumViewer = (() => {
 
   function step(delta) { go((wanted ?? index) + delta); }
   function enlarge(n) {
-    if (large.open || motion.length || !views[index]?.includes(n)) return;
+    if (!Number.isInteger(n) || large.open || motion.length || !views[index]?.includes(n)) return;
     zoomIndex = n;
     full.replaceChildren(image(n));
     large.showModal();
