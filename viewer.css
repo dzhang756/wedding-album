@@ -345,3 +345,8 @@ body:has(#enlarged[open]) {overflow:hidden;}
 #album {
   overflow-y: clip;
 }
+
+/* White background for all album pages */
+#album .leaf {
+  background: #FFFFFF;
+}
