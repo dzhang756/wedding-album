@@ -1,8 +1,7 @@
 'use strict';
 
-// Numbers are zero-based photo indices. The two paper leaves need no image files.
+// Numbers are zero-based photo indices. Fin. fills an unpaired right page.
 const FIN = 'fin';
-const BLANK = 'blank';
 const TURN_MS = 1130;
 
 // Fixed calligraphy for the facing leaf. All colours and sizing follow viewer.css.
@@ -47,7 +46,6 @@ function spreadList(count) {
   for (let i = 1; i < count; i += 2) {
     pages.push([i, i + 1 < count ? i + 1 : FIN]);
   }
-  if ((count - 1) % 2 === 0) pages.push([BLANK]);
   return pages;
 }
 
@@ -85,11 +83,21 @@ const albumViewer = (() => {
   const byId = id => document.getElementById(id);
   const book = byId('book'), board = byId('board'), stage = byId('stage');
   const prev = byId('previous'), next = byId('next');
+  // Reuse the existing button, including its focus, colour and hover styles.
+  const nextIcon = next.querySelector('svg');
+  const nextLabel = next.getAttribute('aria-label');
+  const resetIcon = nextIcon.cloneNode(false);
+  resetIcon.innerHTML = `
+    <path d="M27 16a11 11 0 1 1-2.9-7.45" fill="none" stroke="currentColor"
+      stroke-width="1.65" stroke-linecap="round"/>
+    <path d="M24.7 4.5 27 11h-7Z" fill="currentColor" stroke="currentColor"
+      stroke-width="1.15" stroke-linejoin="round"/>`;
   const large = byId('enlarged'), full = byId('full-frame');
   const hint = byId('tap-tip');
   const language = navigator.language || 'en';
   const chinese = /^zh/i.test(language), vietnamese = /^vi/i.test(language);
   const traditional = /Hant|HK|TW|MO/i.test(language);
+  const resetLabel = vietnamese ? 'Về trang bìa' : chinese ? '返回封面' : 'Return to cover';
   hint.lang = chinese || vietnamese ? language : 'en';
   hint.querySelector('span').textContent = vietnamese ? 'Chạm vào ảnh để phóng to' :
     chinese ? (traditional ? '輕觸照片即可放大' : '轻触照片即可放大') : 'Tap a photo to enlarge';
@@ -124,12 +132,12 @@ const albumViewer = (() => {
   }
 
   function leaf(n, side, clickable = false) {
-    if (n === FIN || n === BLANK) {
+    if (n === FIN) {
       const paper = document.createElement('div');
       paper.className = 'leaf ' + side + ' ending ' + n;
       // The page status announces the ending, including when the sheet is moving.
       paper.setAttribute('aria-hidden','true');
-      if (n === FIN) paper.innerHTML = FIN_LETTERING;
+      paper.innerHTML = FIN_LETTERING;
       return paper;
     }
     const page = document.createElement(clickable ? 'button' : 'div');
@@ -149,16 +157,15 @@ const albumViewer = (() => {
 
   function layout(i) {
     // Keep the whole photograph visible, including the outer edges of landscape shots.
-    const closed = views[i].length === 1;
-    // Both single leaves use the cover measurements, even after a screen rotation.
-    const ratio = Number(data.ratios?.[closed ? 0 : views[i][0]] || data.ratio) || .75;
+    const closed = i === 0;
+    const ratio = Number(data.ratios?.[views[i][0]] || data.ratio) || .75;
     const pageRatio = closed ? 1 / (.862 / ratio + .112) : 1 / (.904 / ratio + .096);
     const h = Math.min(stage.clientHeight * .975, stage.clientWidth * .98 / ((closed ? 1 : 2) * pageRatio));
     const w = h * pageRatio;
     return {
       box: { width: 2 * w + 'px', height: h + 'px', fontSize: w / 100 + 'px' },
       height: h,
-      offset: { transform: 'translateX(' + (i === 0 ? -25 : closed ? 25 : 0) + '%)' }
+      offset: { transform: 'translateX(' + (closed ? -25 : 0) + '%)' }
     };
   }
 
@@ -171,14 +178,27 @@ const albumViewer = (() => {
     hint.classList.toggle('show',views[index].length===2 && space>57);
   }
 
+  // Wait for the last turn to settle so a quick double-click can't skip the last spread.
+  function canReset() {
+    return index > 0 && index === views.length - 1 && !board.classList.contains('turning');
+  }
+
   function status() {
     // Each turn advances the displayed number by exactly one.
     byId('current').textContent = String(index + 1);
     const end = views[index].at(-1);
-    const detail = end === BLANK ? '. Blank final page.' : end === FIN ? '. Fin.' : '';
+    const detail = end === FIN ? '. Fin.' : '';
     byId('status').textContent = 'Page ' + (index + 1) + ' of ' + views.length + detail;
     disabled(prev,index === 0);
-    disabled(next,index === views.length - 1);
+    const reset = canReset();
+    const icon = reset ? resetIcon : nextIcon;
+    if (next.firstElementChild !== icon) {
+      next.replaceChildren(icon);
+      next.setAttribute('aria-label', reset ? resetLabel : nextLabel);
+      if (reset) next.title = resetLabel;
+      else next.removeAttribute('title');
+    }
+    disabled(next,index === views.length - 1 && !reset);
   }
 
   function render(keepFocus = false) {
@@ -278,7 +298,7 @@ const albumViewer = (() => {
   }
 
   prev.onclick = () => step(-1);
-  next.onclick = () => step(1);
+  next.onclick = () => canReset() ? go(0) : step(1);
   byId('dismiss').onclick = () => large.close();
   large.addEventListener('close', () => {
     full.replaceChildren();
