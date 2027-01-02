@@ -348,3 +348,9 @@ body:has(#enlarged[open]) {overflow:hidden;}
 #album .leaf {
   background: #FFFFFF;
 }
+
+/* Centre the two-line album heading */
+#heading {
+  white-space: pre-line;
+  text-align: center;
+}
