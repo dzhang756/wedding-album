@@ -330,14 +330,35 @@ const albumViewer = (() => {
     else setSize(layout(index));
   }).observe(stage);
 
+  // Keep the explicit line break in the title. Measure the wider line at
+  // the normal CSS size so turning the phone can restore that size too.
+  const heading = byId('heading');
+  function fitHeading() {
+    const multiline = heading.textContent.includes('\n');
+    heading.style.whiteSpace = multiline ? 'pre' : '';
+    heading.style.width = multiline ? 'max-content' : '';
+    heading.style.fontSize = '';
+    if (!multiline) return;
+
+    const available = stage.clientWidth - 4;
+    const width = heading.scrollWidth;
+    if (available > 0 && width > available) {
+      const size = parseFloat(getComputedStyle(heading).fontSize);
+      heading.style.fontSize = (size * available / width) + 'px';
+    }
+  }
+  window.addEventListener('resize', fitHeading);
+  document.fonts.ready.then(fitHeading);
+
   function load(config) {
     if (!config?.photos?.length) throw new Error('Include at least one photograph in the album.');
     stop();
     data = config;
     views = spreadList(config.photos.length);
     index = 0;
-    byId('heading').textContent = document.title = config.title || 'Our Wedding Album';
+    heading.textContent = document.title = config.title || 'Our Wedding Album';
     byId('album').style.setProperty('--span', Math.max(143,Math.min(260,(config.ratio || 0.75)*192)) + 'vh');
+    fitHeading();
     render();
   }
   // Only a locally opened source file needs the picker. The guest site builds its
