@@ -59,6 +59,8 @@ button svg { width: 50%; height: 50%; display: block; }
   height: 100vh;
   height: 100dvh;
   min-height: 270px;
+  /* Keep the 3D page turn from increasing the document's scroll height. */
+  overflow-y: clip;
   margin-inline: auto;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   user-select: none;
@@ -315,7 +317,7 @@ h1 {
   .emblem svg { height:clamp(26px,3.8vh,44px); }
   h1 { font-size:clamp(1.95rem, min(9.9vw,6.5vh), 4.5rem); }
   #tap-tip.show { display:flex; }
-  #next,#previous { background:#56091bd1; }
+  .nav { background:#56091bd1; }
   .controls { gap:clamp(12px, 6vw, 42px); padding:clamp(19px,3.3vh,40px) 0 clamp(24px,7.4vh,90px); }
   .position {gap:12px; font-size:1.38rem;}
   .position i {width:clamp(22px, 10vw, 65px);}
@@ -341,10 +343,6 @@ h1 {
 @media (prefers-reduced-motion:reduce) { * {transition:none !important;} }
 html,body {overflow-x:clip;}
 body:has(#enlarged[open]) {overflow:hidden;}
-
-#album {
-  overflow-y: clip;
-}
 
 /* White background for all album pages */
 #album .leaf {
